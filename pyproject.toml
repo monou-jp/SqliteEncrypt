@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlite-encrypt"
+dynamic = ["version"]
+description = "SQLite の DB を、データを確かめながら安全に暗号化するツール（SQLCipher 4）"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "門王" }]
+keywords = ["sqlite", "encryption", "sqlcipher", "backup", "cli", "security"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Natural Language :: Japanese",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Database",
+  "Topic :: Security :: Cryptography",
+  "Topic :: System :: Archiving :: Backup",
+]
+dependencies = ["sqlcipher3>=0.7"]
+
+[project.optional-dependencies]
+peewee = ["peewee>=3.17"]
+dev = ["peewee>=3.17", "ruff"]
+
+[project.urls]
+Homepage = "https://monou-jp.github.io/SqliteEncrypt/"
+Repository = "https://github.com/monou-jp/SqliteEncrypt"
+Issues = "https://github.com/monou-jp/SqliteEncrypt/issues"
+Changelog = "https://github.com/monou-jp/SqliteEncrypt/blob/main/CHANGELOG.md"
+
+[project.scripts]
+sqlite-encrypt = "sqlite_encrypt:main"
+
+[tool.setuptools]
+py-modules = ["sqlite_encrypt"]
+
+[tool.setuptools.dynamic]
+version = { attr = "sqlite_encrypt.__version__" }
+
+[tool.ruff]
+line-length = 200
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E741"]

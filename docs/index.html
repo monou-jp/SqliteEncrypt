@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>sqlite-encrypt | SQLite の DB を、データを確かめながら安全に暗号化するツール</title>
+<meta name="description" content="控えを入れた USB の紛失や、DB ファイルの流出で、中身を読まれないようにします。暗号は SQLCipher に任せ、全部の行の確認、鍵の作成と変更、暗号化した控え、消し忘れ探しを受け持ちます。">
+<link rel="canonical" href="https://monou-jp.github.io/SqliteEncrypt/">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://monou-jp.github.io/SqliteEncrypt/">
+<meta property="og:title" content="sqlite-encrypt | SQLite の DB を、データを確かめながら安全に暗号化するツール">
+<meta property="og:description" content="控えを入れた USB の紛失や、DB ファイルの流出で、中身を読まれないようにします。暗号は SQLCipher に任せ、全部の行の確認、鍵の作成と変更、暗号化した控え、消し忘れ探しを受け持ちます。">
+<meta property="og:image" content="https://monou-jp.github.io/SqliteEncrypt/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#1b2a36;--sub:#526371;--line:#d3dbe2;--soft:#f3f6f8;--key:#0b5c7a;--ok:#1d7a46;--warn:#9a6200;--ng:#b3362b}
+*{box-sizing:border-box}html{scroll-padding-top:1rem;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.8 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif}
+.w{max-width:72rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--key)}a:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.top{background:var(--key);color:#fff;padding:3rem 0 2.5rem}
+.top h1{margin:0;font:700 2.6rem/1.2 Consolas,Menlo,monospace}
+.top p{margin:.6rem 0 0;max-width:46em}.top .t{font-size:1.25rem;font-weight:700}.top .meta{font-size:.92rem;opacity:.9}
+.btns{margin-top:1.4rem;display:flex;flex-wrap:wrap;gap:.6rem}
+.btn{display:inline-block;padding:.55rem 1.1rem;border-radius:.4rem;background:#fff;color:var(--key);font-weight:700;text-decoration:none}
+.btn.o{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.lay{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:2.5rem}
+.toc{position:sticky;top:1rem;align-self:start;margin-top:3rem;display:flex;flex-direction:column;gap:.3rem;font-size:.95rem}
+.toc a{text-decoration:none}.toc a:hover{text-decoration:underline}
+h2{font-size:1.5rem;line-height:1.4;margin:3.2rem 0 1rem;padding-bottom:.4rem;border-bottom:2px solid var(--soft)}
+h3{font-size:1.1rem;margin:1.8rem 0 .6rem}
+li{margin:.3rem 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.6rem .8rem;border:1px solid var(--line)}th{background:var(--soft)}
+pre{margin:0 0 1rem;padding:.8rem 1rem;background:#16222c;color:#e8eef3;overflow:auto;border-radius:.45rem;font:.88rem/1.7 Consolas,Menlo,monospace}
+code{font-family:Consolas,Menlo,monospace}:not(pre)>code{background:var(--soft);padding:.1em .35em;border-radius:.25em;overflow-wrap:anywhere}
+.c{color:#8fa3b3}
+.scroll{overflow-x:auto}.fig{width:100%;min-width:42rem;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:.6rem;padding:1rem 1.1rem;background:#fff}
+.card b{display:block;margin-bottom:.3rem;color:var(--key)}.card p{margin:0;font-size:.95rem;color:var(--sub)}
+.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,100%),1fr));gap:1rem;padding:0;list-style:none}
+.uses li{margin:0;background:var(--soft);border-left:4px solid var(--key);border-radius:.3rem;padding:.8rem 1rem}
+.steps{counter-reset:s;padding:0;list-style:none}
+.steps>li{counter-increment:s;position:relative;padding-left:2.6rem;margin:0 0 1.2rem}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.1rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--key);color:#fff;font-weight:700;text-align:center;line-height:1.8rem}
+.steps p{margin:.1rem 0 .5rem}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(26rem,100%),1fr));gap:1.5rem}
+figure{margin:0}figcaption{font-weight:700;margin-bottom:.5rem}figure img{display:block;width:100%;height:auto;border-radius:.6rem}
+.note{border-left:4px solid var(--warn);background:#fdf6ea;padding:.8rem 1rem;border-radius:.3rem;margin:1rem 0}
+.note.ng{border-color:var(--ng);background:#fbeeec}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.two>div{border:1px solid var(--line);border-radius:.6rem;padding:.4rem 1.1rem}
+.two h3{margin-top:.8rem}.yes h3{color:var(--ok)}.no h3{color:var(--ng)}
+details{border:1px solid var(--line);border-radius:.5rem;padding:.6rem 1rem;margin:.6rem 0}summary{cursor:pointer;font-weight:700}details p{margin:.5rem 0 .2rem}
+footer{margin-top:4rem;padding-top:1.5rem;padding-bottom:2.5rem;border-top:1px solid var(--line);color:var(--sub);font-size:.92rem}
+@media(max-width:52rem){.lay{display:block}.toc{position:static;margin-top:1.5rem;flex-direction:row;flex-wrap:wrap;gap:.3rem 1rem}.top h1{font-size:2rem}.shots,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+<h1>sqlite-encrypt</h1>
+<p class="t">SQLite の DB を、データを確かめながら安全に暗号化するツール</p>
+<p>控えを入れた USB の紛失や、DB ファイルの流出で、中身を読まれないようにします。暗号は、広く使われている SQLCipher に任せます。sqlite-encrypt は、全部の行が正しく写ったかの確認、鍵の作成と変更、暗号化した控え、暗号化していない写しの消し忘れ探しを受け持ちます。</p>
+<p class="meta">v1.1.0 / Python 3.10 以上 / 1ファイル / 必要なもの: sqlcipher3 / BSD 3-Clause</p>
+<div class="btns"><a class="btn" href="#install">インストール</a><a class="btn o" href="#try">5分で試す</a><a class="btn o" href="https://github.com/monou-jp/SqliteEncrypt">GitHub</a></div>
+</div></header>
+
+<div class="w lay">
+<nav class="toc" aria-label="目次">
+<a href="#about">どんなツールか</a><a href="#use">こんなときに</a><a href="#solve">解決できること</a><a href="#feat">機能</a><a href="#install">インストール</a><a href="#try">まず試す</a><a href="#flow">導入の流れ</a><a href="#cmd">コマンド</a><a href="#screen">画面の例</a><a href="#app">システムを対応させる</a><a href="#backup">控えを毎日取る</a><a href="#safety">安全の仕組み</a><a href="#scope">守れるもの</a><a href="#notes">注意点</a><a href="#faq">困ったとき</a>
+</nav>
+<main>
+
+<h2 id="about">どんなツールか</h2>
+<p>SQLite の DB ファイルを、鍵がなければ読めない形（SQLCipher 4）に変えるコマンドです。暗号の処理そのものは、実績のある SQLCipher に任せます。sqlite-encrypt は、<strong>データが1行も欠けずに写ったかの確認</strong>、<strong>鍵の作成と管理</strong>、<strong>暗号化していない写しの消し忘れ探し</strong>など、暗号化の前後で人が間違えやすい作業を受け持ちます。</p>
+<div class="scroll"><img class="fig" src="img/hero.svg" alt="今の DB（誰でも読める）を、暗号化した DB（鍵がなければ読めない）に変える。鍵は DB とは別の場所に保管する"></div>
+
+<h2 id="use">こんなときに</h2>
+<ul class="uses">
+<li>院内や事務所の PC で動くシステムに、患者やお客様の情報が入っている</li>
+<li>控えを USB や外付けディスクに入れて持ち運んでいる</li>
+<li>SQLCipher を使いたいが、移し漏れや鍵の扱いが不安</li>
+<li>担当者が代わったので、DB の鍵を変えたい</li>
+<li>暗号化したはずの DB が、本当に暗号化されているか確かめたい</li>
+<li>Python（sqlite3・Peewee）で作ったシステムに、暗号化を後から入れたい</li>
+</ul>
+
+<h2 id="solve">解決できること</h2>
+<div class="scroll"><table>
+<tr><th>困りごと</th><th>sqlite-encrypt では</th></tr>
+<tr><td>控えを入れた USB をなくしたら、中身を読まれてしまう</td><td>控えも暗号化したまま取り、鍵がなければ開けない</td></tr>
+<tr><td>暗号化したら、一部のデータや設定が消えていないか不安</td><td>全部の行を元の DB と比べ、版の番号などの設定も引き継ぐ</td></tr>
+<tr><td>作業中に失敗したら、DB が壊れるのが怖い</td><td>入れ替えるのは最後だけ。失敗したら元の DB をそのまま残す</td></tr>
+<tr><td>鍵が違うのか、DB が壊れたのか分からない</td><td>原因の候補を、分かる言葉で示す</td></tr>
+<tr><td>暗号化したのに、元の DB が残ったままになっている</td><td><code>check</code> で、暗号化していない DB や控え（.gz・.zip の中も）を見つける</td></tr>
+<tr><td>暗号化されているのか、見ただけでは分からない</td><td><code>info</code> で、暗号化の状態と表ごとの行の数を示す</td></tr>
+</table></div>
+
+<h2 id="feat">機能</h2>
+<div class="cards">
+<div class="card"><b>全部の行を確認</b><p>写した DB を渡された鍵で開き直し、構造・全部の行・値の型まで元の DB と比べてから入れ替えます。</p></div>
+<div class="card"><b>設定の引き継ぎ</b><p>SQLCipher の書き出しでは失われる user_version・application_id・WAL・auto_vacuum を引き継ぎます。</p></div>
+<div class="card"><b>失敗したら元のまま</b><p>途中で失敗したら、作りかけを消して元の DB を残します。入れ替え直前の書き込みも見逃しません。</p></div>
+<div class="card"><b>鍵の作成と変更</b><p>OS の乱数から 256 ビットの鍵を作り、本人だけが読めるファイルに書きます。rekey で変えられます。</p></div>
+<div class="card"><b>暗号化したままの控え</b><p>システムが動いている間でも取れます。開けるか確かめ、古いものを自動で消せます。</p></div>
+<div class="card"><b>消し忘れ探し</b><p>暗号化していない DB が、フォルダや .gz・.zip の中に残っていないか調べます。</p></div>
+<div class="card"><b>状態の表示</b><p>info で、暗号化されているか、設定、表ごとの行の数を表示します。</p></div>
+<div class="card"><b>システムからの接続</b><p>sqlite3 と同じ使い方で開けます。暗号化されていない DB や鍵の間違いは、例外で止まります。Peewee にも対応。</p></div>
+</div>
+
+<h2 id="install">インストール</h2>
+<p>必要なもの: <strong>Python 3.10 以上</strong>と <strong>sqlcipher3</strong>（pip で入ります）。</p>
+<h3>コマンドとして入れる（おすすめ）</h3>
+<pre><code>python -m pip install git+https://github.com/monou-jp/SqliteEncrypt
+sqlite-encrypt --version</code></pre>
+<h3>1ファイルだけ置く</h3>
+<p><code>sqlite_encrypt.py</code> は1ファイルで動きます。システムのフォルダに置いて import することもできます。この場合は、以下の <code>sqlite-encrypt</code> を <code>python sqlite_encrypt.py</code> に読み替えてください。</p>
+<pre><code>curl -O https://raw.githubusercontent.com/monou-jp/SqliteEncrypt/main/sqlite_encrypt.py
+python -m pip install sqlcipher3</code></pre>
+<div class="note">システム全体の Python を汚したくないときは、先に <code>python -m venv .venv</code> で作業用の環境を作り、有効にしてから入れてください。sqlcipher3 のビルド済みのものがない環境では、SQLCipher の開発用ファイルとコンパイラが必要です。</div>
+
+<h2 id="try">まず試す（5分）</h2>
+<p>見本の DB を作って、手元で一通り試せます。見本の名前などは架空のものです。</p>
+<pre><code>git clone https://github.com/monou-jp/SqliteEncrypt
+cd SqliteEncrypt
+python -m pip install .
+
+python examples/make_sample.py                                       <span class="c"># 見本の DB を作る</span>
+sqlite-encrypt key sample/app.key                                    <span class="c"># 鍵を作る</span>
+sqlite-encrypt info sample/data/app.db                               <span class="c"># 今は暗号化されていない</span>
+sqlite-encrypt encrypt sample/data/app.db --key-file sample/app.key  <span class="c"># 暗号化する</span>
+sqlite-encrypt info sample/data/app.db --key-file sample/app.key     <span class="c"># 同じ行の数がある</span>
+sqlite-encrypt check sample/data/app.db --key-file sample/app.key    <span class="c"># 元の DB が消し忘れとして見つかる</span></code></pre>
+
+<h2 id="flow">導入の流れ</h2>
+<div class="scroll"><img class="fig" src="img/flow.svg" alt="鍵を作る（key で作り、DB とは別の場所に置く） → 暗号化する（encrypt。全部の行を比べてから入れ替える） → 確かめる（システムを動かし、check で消し忘れを探す）"></div>
+<ol class="steps">
+<li><b>鍵を作る</b><p>DB とは別のフォルダ（できれば別のディスク）に作り、写しを金庫やパスワード管理ソフトにも保管します。</p><pre><code>sqlite-encrypt key /etc/app/app.key</code></pre></li>
+<li><b>システムを止めて、暗号化する</b><p>使用中なら何もせずに止まります。元の DB は <code>app.&lt;日時&gt;.plain.db</code> として残ります。</p><pre><code>sqlite-encrypt encrypt data/app.db --key-file /etc/app/app.key</code></pre></li>
+<li><b>システムを対応させる</b><p>接続の部分を <code>sqlite_encrypt.connect()</code> に変えます（<a href="#app">下記</a>）。</p></li>
+<li><b>確かめて、消し忘れを消す</b><p>システムが動くことを確かめたら、check が見つけた元の DB や古い控えを消します。</p><pre><code>sqlite-encrypt check data/app.db --key-file /etc/app/app.key --scan /mnt/backup -r</code></pre></li>
+</ol>
+
+<h2 id="cmd">コマンド</h2>
+<div class="scroll"><table>
+<tr><th>コマンド</th><th>内容</th></tr>
+<tr><td><code>key FILE</code></td><td>推測できない鍵を作り、本人だけが読めるファイルに書く。すでにあれば上書きしない</td></tr>
+<tr><td><code>encrypt DB</code></td><td>暗号化する。元の DB は別名で残す。<code>-o FILE</code> で、入れ替えずに別のファイルに作る</td></tr>
+<tr><td><code>info DB</code></td><td>暗号化の状態・設定・表ごとの行の数を表示する。鍵なしなら、暗号化されているかだけ</td></tr>
+<tr><td><code>check DB</code></td><td>開けるか、壊れていないか、暗号化していない DB が残っていないか調べる。<code>--scan DIR</code> でほかのフォルダも、<code>-r</code> でその中のフォルダも</td></tr>
+<tr><td><code>backup DB --to DIR</code></td><td>暗号化したまま控えを取り、開けるか確かめる。<code>--keep N</code> で新しい N 個を残す</td></tr>
+<tr><td><code>rekey DB</code></td><td>鍵を変える。新しい鍵は <code>--new-key-file</code> か <code>--new-key-env</code></td></tr>
+<tr><td><code>decrypt DB</code></td><td>暗号化を解く。<code>-o FILE</code> で別のファイルに</td></tr>
+</table></div>
+<p>鍵は <code>--key-file FILE</code>（1行で書いたファイル）、<code>--key-env NAME</code>（環境変数）、または画面での入力（表示されません）で渡します。履歴やほかの利用者から見えるため、引数に直接書く方法は用意していません。</p>
+<p>終了コード: <code>0</code> 成功 / <code>1</code> check で問題が見つかった / <code>2</code> 指定の間違いや失敗（元の DB は変わっていません）/ <code>130</code> 中断</p>
+
+<h2 id="screen">画面の例</h2>
+<p>どれも、見本の DB で実際に動かしたときの画面です。</p>
+<div class="shots">
+<figure><figcaption>鍵を作って、暗号化する</figcaption><img src="img/encrypt.png" loading="lazy" alt="key で鍵を作り、encrypt で暗号化した画面。全部の行（表 2、1,100 行）を比べて同じことを確かめ、元の DB を別名で残したと表示される"></figure>
+<figure><figcaption>消し忘れを調べる</figcaption><img src="img/check.png" loading="lazy" alt="check の画面。暗号化されていて開けること、壊れていないことを確かめたうえで、暗号化していない元の DB が残っていると NG を出している"></figure>
+<figure><figcaption>状態を見る</figcaption><img src="img/info.png" loading="lazy" alt="info の画面。暗号化されていてこの鍵で開けること、user_version などの設定、表ごとの行の数が表示される"></figure>
+<figure><figcaption>暗号化したまま控えを取る</figcaption><img src="img/backup.png" loading="lazy" alt="backup で控えを取り、同じ鍵で開けることを確かめた画面。続く check で、控えの置き場所にも暗号化していない DB がないことを確かめている"></figure>
+<figure><figcaption>鍵が違うとき</figcaption><img src="img/wrong.png" loading="lazy" alt="違う鍵で開こうとした画面。開けません、鍵が違うか DB が壊れているか SQLCipher 4 以外の形式です、と表示される"></figure>
+</div>
+
+<h2 id="app">システムを対応させる</h2>
+<p>暗号化した DB は、標準の <code>sqlite3</code> では開けません。<code>sqlite_encrypt</code> を import できるようにして（pip で入れるか、<code>sqlite_encrypt.py</code> をシステムのフォルダに置く）、接続の部分を変えます。</p>
+<h3>sqlite3 を直接使っている場合</h3>
+<pre><code>import sqlite_encrypt
+
+con = sqlite_encrypt.connect("data/app.db", key_file="/etc/app/app.key")
+con.execute("SELECT ...")</code></pre>
+<h3>Peewee の場合</h3>
+<pre><code>import sqlite_encrypt
+
+db = sqlite_encrypt.peewee_db("data/app.db", key_file="/etc/app/app.key", pragmas={"foreign_keys": 1})</code></pre>
+<div class="scroll"><table>
+<tr><th>引数・関数</th><th>内容</th></tr>
+<tr><td><code>key_file=</code> / <code>key_env=</code> / <code>key=</code></td><td>鍵の渡し方。どれか1つ</td></tr>
+<tr><td><code>create=True</code></td><td>DB がなければ、暗号化した新しい DB を作る</td></tr>
+<tr><td>そのほかの引数</td><td><code>sqlcipher3.connect</code> にそのまま渡す（<code>timeout=</code> など）</td></tr>
+<tr><td><code>is_encrypted(path)</code></td><td>暗号化されていれば True</td></tr>
+<tr><td><code>WrongKey</code> / <code>Fail</code></td><td>鍵が違うとき / 暗号化されていない・DB がないときの例外</td></tr>
+</table></div>
+<p>暗号化されていない DB を渡すと、黙って開かずに止まります。暗号化を忘れたまま運用が続くことを防ぎます。例は <a href="https://github.com/monou-jp/SqliteEncrypt/blob/main/examples/app_example.py">examples/app_example.py</a> にあります。</p>
+
+<h2 id="backup">控えを毎日取る</h2>
+<p><code>backup</code> はシステムが動いている間でも使えます。取った控えが同じ鍵で開けるか、壊れていないかまで確かめます。</p>
+<h3>Linux / macOS（cron）</h3>
+<pre><code><span class="c"># 毎日 2:30 に控えを取り、14日分を残す</span>
+30 2 * * * /usr/local/bin/sqlite-encrypt backup /srv/app/data/app.db --key-file /etc/app/app.key --to /mnt/backup --keep 14 &gt;&gt; /var/log/app-backup.log 2&gt;&amp;1</code></pre>
+<h3>Windows（タスク スケジューラ）</h3>
+<pre><code>schtasks /Create /SC DAILY /ST 02:30 /TN "app-backup" /TR "\"C:\Python313\Scripts\sqlite-encrypt.exe\" backup C:\app\data\app.db --key-file D:\keys\app.key --to E:\backup --keep 14"</code></pre>
+
+<h2 id="safety">安全のための仕組み</h2>
+<p><code>encrypt</code>・<code>decrypt</code>・<code>rekey</code> は、次の手順で進めます。</p>
+<div class="scroll"><img class="fig" src="img/safety.svg" alt="1 検査と書き込み停止、2 暗号化した写しを作る、3 鍵で開き直す、4 全部の行を比べる、5 入れ替える（元の DB は別名で残す）、6 もう一度確かめる（直前に書き込みがあれば戻す）。どこかで失敗したら、作りかけを消し、元の DB をそのまま残して止まる"></div>
+<ul>
+<li>鍵は引数で受け取らず、画面にも出しません。鍵が DB と同じフォルダにある・ほかの利用者が読める、といった置き方を警告します</li>
+<li>作業用のファイルは本人だけが読める権限で作り、入れ替えた DB には元の権限と持ち主を引き継ぎます</li>
+<li>作業中の並べ替えなどは、ディスクの一時ファイルではなくメモリーで行います</li>
+<li>暗号の処理は自作せず、SQLCipher 4 の既定の設定をそのまま使います</li>
+</ul>
+
+<h2 id="scope">守れるもの、守れないもの</h2>
+<div class="two">
+<div class="yes"><h3>守れる</h3><ul><li>控えの紛失</li><li>DB ファイルだけの流出</li><li>PC の盗難（鍵を別の場所に置いた場合）</li></ul></div>
+<div class="no"><h3>守れない</h3><ul><li>システムにログインされた場合</li><li>鍵ごとサーバに侵入された場合</li><li>画面や印刷からの情報漏れ</li></ul></div>
+</div>
+<p>鍵を DB と同じ PC に置くと、PC ごと盗まれたときに両方が渡ります。PC の盗難に備えるなら、BitLocker や FileVault などのディスク全体の暗号化も使ってください。</p>
+<h3>鍵の決めごと（例）</h3>
+<ul><li>鍵の写しを、DB とは別の場所に2つ以上保管する（例: 金庫に入れた紙と、パスワード管理ソフト）</li><li>誰が持っているかを記録し、担当者が代わったら <code>rekey</code> で変える</li><li>半年に1度は、控えを写しの鍵で開けるか（<code>info --key-file</code>）確かめる</li></ul>
+
+<h2 id="notes">注意点</h2>
+<div class="note ng"><strong>鍵をなくすと、DB も控えも二度と開けません。</strong>作った人にも、門王にも戻せません。</div>
+<ul>
+<li><strong>encrypt のあと、元の DB と前に取った控えは、暗号化されずに残ります。</strong>動作を確かめてから消してください。SSD や USB では、消しても復元される場合があります。</li>
+<li>暗号化や鍵の変更の間は、システムを止めてください。使用中なら、何もせずに止まります。</li>
+<li>標準の <code>sqlite3</code> を使う道具では開けません。控えは <code>backup</code> で取ってください。</li>
+<li>SQLCipher 4 の形式だけに対応しています。</li>
+<li>Windows では、鍵のファイルをほかの利用者が読めないよう、フォルダの権限を設定してください。</li>
+<li>配布するシステムに組み込むときは、<a href="https://www.zetetic.net/sqlcipher/license/">SQLCipher のライセンス</a>に従い、著作権表示を載せてください。</li>
+</ul>
+
+<h2 id="faq">困ったとき</h2>
+<details><summary>「sqlcipher3 が入っていません」と出る</summary><p>使っている Python で <code>python -m pip install sqlcipher3</code> を実行してください。Python が複数ある場合は、表示されたコマンドをそのまま使うと確実です。</p></details>
+<details><summary>「開けません。鍵が違うか…」と出る</summary><p>鍵のファイルを確かめてください。rekey より前に取った控えは、古い鍵で開きます。SQLCipher 3 以前で作った DB には対応していません。</p></details>
+<details><summary>「DB が使用中か、書き込めません」「作業中に DB が書き換えられました」と出る</summary><p>システムを止めてから、もう一度実行してください。元の DB は変わっていません。</p></details>
+<details><summary>暗号化したあと、システムが DB を開けない</summary><p>システムが標準の <code>sqlite3</code> で開いている可能性があります。<a href="#app">システムを対応させる</a>の通り、<code>sqlite_encrypt.connect()</code> に変えてください。戻すときは、残してある <code>.plain.db</code> を元の名前に戻すか、<code>decrypt</code> を使います。</p></details>
+<details><summary>暗号化すると DB が遅くなる？</summary><p>読み書きのたびに暗号化するため、少し遅くなります。<code>key</code> で作った鍵は、開くたびの鍵を伸ばす計算が要らないため、手で決めた鍵より接続が速くなります。</p></details>
+<details><summary>暗号化した DB を人に渡したい</summary><p><code>encrypt -o</code> で、元の DB に触らずに暗号化した写しを作れます。鍵は別の方法（直接会って渡す、など）で伝えてください。</p></details>
+
+</main>
+</div>
+<footer class="w">
+<p>SQLite は Hipp, Wyrick &amp; Company, Inc. の登録商標です。SQLCipher は Zetetic LLC の商標です。このツールは、どちらの公式プロジェクトとも関係ありません。</p>
+<p><a href="https://github.com/monou-jp/SqliteEncrypt">GitHub</a> / <a href="https://github.com/monou-jp/SqliteEncrypt/blob/main/CHANGELOG.md">変更履歴</a> / BSD 3-Clause License / 制作: <a href="https://monou.jp">門王</a></p>
+</footer>
+</body>
+</html>
