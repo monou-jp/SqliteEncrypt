@@ -292,7 +292,7 @@ class KeyTest(Base):
     def test_same_folder_warning(self):
         self.make()
         p = self.d / "app.key"
-        p.write_text(K)
+        p.write_text(K, encoding="utf-8")
         self.assertIn("同じフォルダ", self.ok("encrypt", self.db, "--key-file", p))
 
 
